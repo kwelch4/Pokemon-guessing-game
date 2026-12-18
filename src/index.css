@@ -207,3 +207,15 @@ input[readonly] { background: #e8ecf7; }
   70% { transform: scale(1.08); }
   100% { transform: scale(1); opacity: 1; }
 }
+
+
+.egg-group-badge {
+  display: inline-block;
+  padding: 5px 12px;
+  margin: 3px;
+  border-radius: 8px;
+  background: var(--surface-2, #333);
+  font-weight: 600;
+  text-transform: capitalize;
+}
+

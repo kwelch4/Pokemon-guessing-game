@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { allPokemon } from "../data";
+import { allPokemon, eggGroupsLoaded } from "../data";
 import {
   LETTERS, TYPES, pick, randInt, inGen, startsWith, normalize,
 } from "../utils";
@@ -15,9 +15,28 @@ const GAME_TYPES = [
   { value: 3, label: "Guess A–Z by Type" },
   { value: 4, label: "Guess by Type and Gen" },
   { value: 5, label: "Guess all with that first letter" },
+  { value: 6, label: "Guess by egg group"}
 ];
 
-/* ---------- pure helpers ---------- */
+const EGG_GROUPS = [
+  "Monster",
+  "Water 1",
+  "Bug",
+  "Flying",
+  "Field",
+  "Fairy",
+  "Grass",
+  "Human-Like",
+  "Water 3",
+  "Mineral",
+  "Amorphous",
+  "Water 2",
+  "Ditto",
+  "Dragon",
+  "No Eggs Discovered",
+];
+
+
 
 // Returns { letter, type, gen, pool, azIndex } or null if nothing is possible.
 function buildRound(gameType, azType, azIndex = 0) {
@@ -26,28 +45,33 @@ function buildRound(gameType, azType, azIndex = 0) {
       const pool = allPokemon.filter(
         (p) => startsWith(p, LETTERS[i]) && p.types.includes(azType)
       );
-      if (pool.length) return { letter: LETTERS[i], type: azType, gen: null, pool, azIndex: i };
+      if (pool.length) return { letter: LETTERS[i], type: azType, gen: null, eggGroup: null, pool, azIndex: i };
     }
     return null;
   }
 
   const useType = gameType === 1 || gameType === 4;
   const useGen = gameType === 2 || gameType === 4;
+  const useEggGroup = gameType === 6;
 
   for (let tries = 0; tries < 500; tries++) {
     const letter = pick(LETTERS);
     const type = pick(TYPES);
     const gen = randInt(1, 9);
+    const eggGroup = pick(EGG_GROUPS);
 
     let pool = allPokemon.filter((p) => startsWith(p, letter));
+
     if (useType) pool = pool.filter((p) => p.types.includes(type));
     if (useGen) pool = pool.filter((p) => inGen(p, gen));
+    if (useEggGroup) pool = pool.filter((p) => p.eggGroups.includes(eggGroup))
 
     if (pool.length) {
       return {
         letter,
         type: useType ? type : null,
         gen: useGen ? gen : null,
+        eggGroup: useEggGroup ? eggGroup : null,
         pool,
         azIndex: 0,
       };
@@ -113,7 +137,9 @@ export default function LetterGame() {
     setRoundOver(false);
   };
 
-  const startGame = () => {
+  const startGame = async () => {
+    await eggGroupsLoaded;
+
     const cfg = { gameType, mode: effectiveMode, dexOrder: settings.dexOrder === 1 };
     const type = gameType === 3 ? pick(TYPES) : null;
     setConfig(cfg);
@@ -251,6 +277,7 @@ export default function LetterGame() {
               <span className="chip chip--letter">{round.letter}</span>
               {round.type && <TypeBadge type={round.type} />}
               {round.gen && <span className="chip">Gen {round.gen}</span>}
+              {round.eggGroup && ( <span className="chip">{round.eggGroup}</span>)}
             </div>
             <p className="message">{message}</p>
             {hint && <p className="hint">{hint}</p>}

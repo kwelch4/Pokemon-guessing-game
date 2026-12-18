@@ -4,7 +4,7 @@ class Pokemon {
         this.name = name;
         this.dex = dex;
         this.type = type;
-
+        this.eggGroups = [];
     }
 
     printName() {
@@ -2074,6 +2074,62 @@ increment += 1;
 allPokemon.push(new Pokemon("Pecharunt", increment, "poison/ghost"));
 increment += 1;
 
-window.allPokemon = allPokemon
 
+const eggGroupNames = {
+    1: "Monster",
+    2: "Water 1",
+    3: "Bug",
+    4: "Flying",
+    5: "Field",
+    6: "Fairy",
+    7: "Grass",
+    8: "Human-Like",
+    9: "Water 3",
+    10: "Mineral",
+    11: "Amorphous",
+    12: "Water 2",
+    13: "Ditto",
+    14: "Dragon",
+    15: "No Eggs Discovered"
+};
+
+async function loadEggGroups() {
+    const url = "https://raw.githubusercontent.com/PokeAPI/pokeapi/master/data/v2/csv/pokemon_egg_groups.csv";
+    const response = await fetch(url);
+
+    if (!response.ok) {
+        throw new Error(`Could not load Pokémon egg groups: ${response.status}`);
+    }
+
+    const csv = await response.text();
+    const groupsBySpecies = new Map();
+
+    csv.trim().split(/\r?\n/).slice(1).forEach((line) => {
+        const [speciesId, groupId] = line.split(",").map(Number);
+
+        if (!groupsBySpecies.has(speciesId)) {
+            groupsBySpecies.set(speciesId, []);
+        }
+
+        const groupName = eggGroupNames[groupId];
+
+        if (groupName) {
+            groupsBySpecies.get(speciesId).push(groupName);
+        }
+    });
+
+    allPokemon.forEach((pokemon) => {
+        pokemon.eggGroups = groupsBySpecies.get(pokemon.dex) || [];
+    });
+
+    return allPokemon;
+}
+
+export const eggGroupsLoaded = loadEggGroups().catch((error) => {
+    console.error(error);
+    return allPokemon;
+});
+
+
+window.allPokemon = allPokemon;
 export { Pokemon, allPokemon };
